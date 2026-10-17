@@ -932,7 +932,8 @@ to pick — and it reaches both repositories by path, so it still pins nothing. 
 above stands as the record; what it said about tags is unchanged, and **`v0.2.0` still has
 no pinning consumer.** Worth knowing about that application if a session lands in it: it
 is a demonstration in the checkout root, not one of the five repositories and not tracked
-by any of them, its `rdf/` tree and Makefile are a copy of `odin-vsuite`'s, and since the
+by any of them, its `rdf/` tree and Makefile are copied from an application outside the
+family, and since the
 port it seeds its own record store with its own `src/rdfseed` — `make seed && make run` —
 where before it read an LMDB database no checkout could reproduce.)*
 
@@ -1182,7 +1183,7 @@ make clean   # remove build/
 
 *(Amended 2026-09-06, `RECORD-T-0048`: **the CLI is `rdfrecord`, not `record`** —
 `build/rdfrecord`, the usage banner and the installed name are one word now, so the
-tool sits on PATH beside vsuite-be's `rdfgen`, `rdfcheck`, `rdffmt` and `rdfseed`
+tool sits on PATH beside the other `rdf`-prefixed tools a consumer installs
 instead of claiming a word that common. `make install` builds `tool/` at `-o:speed`
 into `build/rdfrecord-release` — never over the debug binary the suite asserts exit
 codes against — and installs it with `install -m 0755` into `INSTALL_DIR`, default
