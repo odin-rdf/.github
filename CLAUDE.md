@@ -688,6 +688,25 @@ instead of shipping. Both engines walked the same day (`SHACL-T-0047`,
 `SPARQL-T-0052`). **Breaking for a caller of the tool only**: `record verify
 <dir>` is `rdfrecord verify <dir>`.
 
+**Amended 2026-12-02 — `v0.10.1` (`beaa1eb`): a test-only release for Odin
+`dev-2026-12`. The library is byte-identical to `v0.10.0`** — no non-test
+source moved, the exported surface and the format as they were. Odin
+`dev-2026-12` changed two things under this repository's tests.
+`core:encoding/hex.decode` answers an `Error` where it answered a `bool`, so
+the two golden tests in `record/encode_test.odin` test `err == nil`; and `odin
+test` refuses a package with no `@(test)` procedure, so `make test` no longer
+runs `record/ingest`, which has none — `tests/ingest` tests it and `make check`
+still vets it. The first is the one consumers feel, and it is the first rule
+under **Where a test goes** again: `_test.odin` is a naming convention, not a
+build tag, so `encode_test.odin` is part of package `record` in every
+consumer's compilation, and under `dev-2026-12` `v0.10.0` fails both engines'
+`make check` and `make test` in code neither calls. Both engines' CI pins moved
+the same day (odin-rdf-shacl `855773a`, odin-rdf-sparql `3edd91d`) with no
+source change and no new tag of either — shacl 7503 as pinned, sparql's survey
+unmoved. **A consumer building with `dev-2026-12` pins the record at
+`v0.10.1`**, whichever engine tag it pins, since the engines reach the record
+through a collection the consumer declares.
+
 **Amended 2026-09-06 — `RECORD-I-0008`, attestation: what the chain proves,
 and what it does not. In discovery; nothing implemented, no code touched.**
 An adversarial review on 2026-09-02 asked whether "tamper-evident, and
@@ -811,7 +830,7 @@ keeps Windows**: platform support belongs to the layer that touches the platform
 and the parser touches none. A consumer wanting durable storage on Windows is the
 review trigger; `File_Ops` is already the seam.)*
 
-### odin-rdf-sparql — `SPARQL-*` — complete, on odin-rdf-record (v0.10.0), released v0.3.0
+### odin-rdf-sparql — `SPARQL-*` — complete, on odin-rdf-record (v0.10.1), released v0.3.0
 
 **Amended 2026-08-25 (`SPARQL-I-0003`): this engine was ported off odin-rdf-store onto
 odin-rdf-record, the second and last of the family's two ports.** The old section stands
@@ -830,7 +849,7 @@ was dropped when the record became POSIX-only in fact as well as in policy;
 the memory seam is why the leg had been green over a store that cannot keep a
 byte there)*. Pins: odin-rdf-parser `v0.1.2`
 *(`v0.1.0` until later the same day, when `RDF-T-0026` landed — the first parser bump this
-engine has ever needed, and it filed the bug)*, odin-rdf-record `v0.4.0` *(→ `v0.5.0` on 2026-08-27, `SPARQL-T-0045`; → `v0.6.0` the same day, `SPARQL-T-0046`; → `v0.7.0` on 2026-09-01, `SPARQL-T-0047`, the exported-surface release — 122 names stopped being exported and this engine named none of them; → `v0.8.0` on 2026-09-04, `SPARQL-T-0048`, the B+tree permutations, a read change with no source change; → `v0.9.0` the same day, `SPARQL-T-0049`, `snapshot_history`, which SPARQL has no syntax to ask for; → **`v0.9.1`** on 2026-09-05, `SPARQL-T-0051`, a test-only release of the record; → **`v0.10.0`** on 2026-09-07, `SPARQL-T-0052`, the record's CLI release — `rdfrecord`, a `stats` subcommand, the environment note stating the real format version, and a library byte-identical to `v0.9.1`. **Every one of those walks was a pin bump and nothing else** — no source change here, the W3C survey byte-identical and every `bench/` read and solution count unmoved, each time)* — `v0.4.0` was cut *for this port*, `RECORD-I-0004` building
+engine has ever needed, and it filed the bug)*, odin-rdf-record `v0.4.0` *(→ `v0.5.0` on 2026-08-27, `SPARQL-T-0045`; → `v0.6.0` the same day, `SPARQL-T-0046`; → `v0.7.0` on 2026-09-01, `SPARQL-T-0047`, the exported-surface release — 122 names stopped being exported and this engine named none of them; → `v0.8.0` on 2026-09-04, `SPARQL-T-0048`, the B+tree permutations, a read change with no source change; → `v0.9.0` the same day, `SPARQL-T-0049`, `snapshot_history`, which SPARQL has no syntax to ask for; → **`v0.9.1`** on 2026-09-05, `SPARQL-T-0051`, a test-only release of the record; → **`v0.10.0`** on 2026-09-07, `SPARQL-T-0052`, the record's CLI release — `rdfrecord`, a `stats` subcommand, the environment note stating the real format version, and a library byte-identical to `v0.9.1`. **Every one of those walks was a pin bump and nothing else** — no source change here, the W3C survey byte-identical and every `bench/` read and solution count unmoved, each time)* *(Amended 2026-12-02, commit `3edd91d`: → **`v0.10.1`**, a test-only release of the record whose library is byte-identical to `v0.10.0` — and **a bump this repository needed, not floor hygiene**. Under Odin `dev-2026-12` `core:encoding/hex.decode` answers an `Error` where it answered a `bool`, and `record/encode_test.odin`, part of package `record` whenever this repository vets or tests it, does not compile at `v0.10.0`, so `make check` and `make test` here failed in code this engine never calls. The pin moved and nothing else: no source change, both green under `dev-2026-12`, the survey unmoved at 546 of 556 evaluable entries. No new sparql tag.)* — `v0.4.0` was cut *for this port*, `RECORD-I-0004` building
 triple terms because the owner declined to let the port narrow a headline capability.
 
 **537 of 537 evaluated W3C entries across 38 enabled directories**, up from 512/37; 286
@@ -974,7 +993,7 @@ Out of scope: SPARQL Update, the HTTP and Graph Store protocols, federation (SER
 full-text search. (Result serialization *was* out of scope and no longer is — `sparql/srj`
 and `sparql/srx` ship the JSON and XML results formats.)
 
-### odin-rdf-shacl — `SHACL-*` — SHACL Core complete, on odin-rdf-record (v0.10.0), released v0.3.0
+### odin-rdf-shacl — `SHACL-*` — SHACL Core complete, on odin-rdf-record (v0.10.1), released v0.3.0
 
 Shape-based validation, a peer of odin-rdf-sparql: shapes graphs are ordinary RDF loaded
 via the parser, and the data graph is an epoch-pinned **snapshot of odin-rdf-record**, read
@@ -989,7 +1008,7 @@ platform-free memory seam, so all three CI runners run the same `make test`.
 directory, so the family had been claiming a Windows build passes over a store
 that cannot keep a byte there; the record is POSIX-only in fact since `v0.7.0`
 put three POSIX-using suites inside the package.)*
-*(Amended 2026-08-27, `SHACL-T-0040`: **`v0.5.0`** — `Filter.scope`, seven sites state `.All`, nothing else moves.)* *(And **`v0.6.0`** the same day, `SHACL-T-0041`: record's `GPOS` order — every graph-bound session read is a prefix, no source change.)* *(Then **`v0.7.0`** on 2026-09-01, `SHACL-T-0042` — the record's exported surface fell from 195 names to 73 and this engine named none of the 122 that went private, which is the strongest test the "consume the interface" convention has had; **`v0.8.0`** on 2026-09-04, `SHACL-T-0043` — B+tree permutations, so a validated edit through the `Validator` hook costs the application 0.24 ms of commit where it cost 37; **`v0.9.0`** the same day, `SHACL-T-0044` — `snapshot_history`, a temporal question a validator does not ask; **`v0.9.1`** on 2026-09-05, `SHACL-T-0045` — a test-only release; and **`v0.10.0`** on 2026-09-07, `SHACL-T-0047` — the record's CLI release, its library byte-identical, walked together with the overdue parser bump. **The pin is `v0.10.0` and every one of those was a bump and nothing else**: no source change, `make test` green and 7503 on the reference configuration as pinned, each time.)* *(Amended 2026-08-25, `SHACL-T-0038`: the record floor is **`v0.4.0`**. This
+*(Amended 2026-08-27, `SHACL-T-0040`: **`v0.5.0`** — `Filter.scope`, seven sites state `.All`, nothing else moves.)* *(And **`v0.6.0`** the same day, `SHACL-T-0041`: record's `GPOS` order — every graph-bound session read is a prefix, no source change.)* *(Then **`v0.7.0`** on 2026-09-01, `SHACL-T-0042` — the record's exported surface fell from 195 names to 73 and this engine named none of the 122 that went private, which is the strongest test the "consume the interface" convention has had; **`v0.8.0`** on 2026-09-04, `SHACL-T-0043` — B+tree permutations, so a validated edit through the `Validator` hook costs the application 0.24 ms of commit where it cost 37; **`v0.9.0`** the same day, `SHACL-T-0044` — `snapshot_history`, a temporal question a validator does not ask; **`v0.9.1`** on 2026-09-05, `SHACL-T-0045` — a test-only release; and **`v0.10.0`** on 2026-09-07, `SHACL-T-0047` — the record's CLI release, its library byte-identical, walked together with the overdue parser bump. **The pin is `v0.10.0` and every one of those was a bump and nothing else**: no source change, `make test` green and 7503 on the reference configuration as pinned, each time.)* *(Amended 2026-12-02, commit `855773a`: **the pin is `v0.10.1`**, a test-only release of the record whose library is byte-identical to `v0.10.0` — and a bump this repository needed, not floor hygiene. Under Odin `dev-2026-12` `core:encoding/hex.decode` answers an `Error` where it answered a `bool`, and `record/encode_test.odin` — part of package `record` in this repository's compilation, `_test.odin` being a naming convention and not a build tag — does not compile at `v0.10.0`, so `make check` and `make test` failed at the first package, `shacl`, in code this engine never calls. Nothing else moved: no source change, 182 tests green and 7503 as pinned. No new shacl tag; `v0.3.0` is still the release.)* *(Amended 2026-08-25, `SHACL-T-0038`: the record floor is **`v0.4.0`**. This
 engine needs neither of RDF 1.2's term kinds and adopted the release for the two
 things their arrival changed — `record.Term_Kind` gained `.Triple`, which
 `node_kind_of` switches on exhaustively (the port's one compile error, and the
