@@ -6,7 +6,9 @@ odin-rdf-store is not one — it is retired, and it is expected to be absent fro
 disk.** If you find it checked out, it is a leftover: do not build it, do not run
 its suite, and do not open its Metis as if it were work. See its section below.
 *(Amended 2026-09-30: **five** — `odin-rdf-kv`, the embedded key/value store, is
-cloned by `init.sh` beside the other four.)*
+cloned by `init.sh` beside the other four.)* *(Amended 2026-12-06: it has a section of
+its own below. It stands outside both diagrams: it imports nothing from the family and
+nothing in the family imports it.)*
 Historically it was the shared checkout root for five
 independent repositories that together form a layered RDF toolchain for Odin —
 four on GitHub, plus odin-rdf-record (founded 2026-08-19; published and tagged `v0.1.0` on 2026-08-20) —
@@ -346,7 +348,8 @@ default-graph sentinel is 0**, the same "none" actor and reason use; `T-0006` th
 proof layer — an independent Python verifier written from `log.md` alone
 (`tests/verify/`, ~270 lines of stdlib, every constant citing its section),
 agreeing with the Odin verifier verdict for verdict, head hash and epoch
-included, over a 29-case fault corpus on every `make test`, plus the ISMS-scale
+included, over a 29-case fault corpus *(32 cases since `v0.11.0`, 2026-12-06 — see
+its note below)* on every `make test`, plus the ISMS-scale
 measurement: **verify 105–272 ms, replay 166–342 ms** across both §9 epoch shapes
 (16.9–38.4 MB logs, 4×10⁵ ops, ~10⁵ terms) — an order of magnitude inside the
 vision's sub-second criterion. Writing the Python verifier surfaced no
@@ -401,8 +404,11 @@ the write and the replay path (`Load_Error.Term_Order`). **Base-direction
 literals** got tag `0x08`, which had no reservation ([[RECORD-A-0007]]), and an
 empty language with a direction is still not a term. **Format version 2 does not
 read version 1 and there is no migration** — the format's standing rule, and
-there are no deployments. Two ADRs carry the design: `RECORD-A-0007` (the version
-bump) and `RECORD-A-0008` (how a recursive term is decoded, and who owns it).
+there are no deployments. *(Amended 2026-12-06, `v0.11.0`: still so, but a
+segment of another version is refused as `Open_Error.Version_Mismatch` now, no
+longer as the damaged header `.Bad_Header`, and the version is public as
+`LOG_FORMAT_VERSION` with the rule for raising it — see that release's note.)*
+Two ADRs carry the design: `RECORD-A-0007` (the version bump) and `RECORD-A-0008` (how a recursive term is decoded, and who owns it).
 
 The initiative was filed *by* a consumer: odin-rdf-sparql's port
 (`SPARQL-I-0003`) was gated on it rather than allowed to narrow a headline
@@ -684,7 +690,9 @@ above a header saying 2**. Nothing reads the note — the open path compares it
 byte-for-byte and never parses it — so no behaviour depended on it, and
 existing stores correct themselves at their next boot; the writer selects its
 payload by `FORMAT_VERSION` in a `when` now, so the next bump fails the build
-instead of shipping. Both engines walked the same day (`SHACL-T-0047`,
+instead of shipping. *(Amended 2026-12-06: the constant is **`LOG_FORMAT_VERSION`**
+since `v0.11.0`, the private `FORMAT_VERSION` renamed as it was exported; the
+`when` is unchanged.)* Both engines walked the same day (`SHACL-T-0047`,
 `SPARQL-T-0052`). **Breaking for a caller of the tool only**: `record verify
 <dir>` is `rdfrecord verify <dir>`.
 
@@ -707,6 +715,45 @@ unmoved. **A consumer building with `dev-2026-12` pins the record at
 `v0.10.1`**, whichever engine tag it pins, since the engines reach the record
 through a collection the consumer declares.
 
+**Amended 2026-12-06 — `v0.11.0` (`0f5b2a6`, `590cca3`): the log format's
+version is public, and another version is not damage. An API change, not a
+format change** — the format is still 2, and a `v0.10.1` store reads and writes
+identically. **`LOG_FORMAT_VERSION`** (2) is exported — the private
+`FORMAT_VERSION` renamed as it became public, so `doc/api-surface.txt` holds 75
+names where it held 74 — with its rule as its contract, stated in `log.md` §3:
+it is raised **exactly when bytes a writer puts on disk change meaning, or a
+reader stops accepting bytes it accepted** (the header, the framing, the record
+bodies with the term encoding, the hash chain), and **never for a release that
+changes neither**, whatever the tag says. So it, and not the tag, is what an
+application keeping stores across releases compares, and it holds it at build
+time beside the pin — `#assert(record.LOG_FORMAT_VERSION == 2)` — so a pin bump
+that changes the format fails the build instead of the first open of a store.
+
+**`Open_Error.Version_Mismatch`** answers a segment whose header is sound —
+magic and CRC hold — but carries another version, from `store_open`, `verify`
+and `log_read`, with the version found in the new `Verify_Result.version` and
+the segment in `.segments`. A damaged header is still `.Bad_Header`, whatever its
+version field reads. Until this release the two were one verdict, so an
+application could not tell "written by another format: migrate it" from
+"damaged: restore it". A store with one segment of another version is refused
+whole rather than booted up to it, and a refused open writes nothing. `log.md` §3
+now states **the frame every version keeps** — magic at offset 0, version at 8,
+the CRC-32C of bytes 0..27 at 28 — which is what lets any reader, older or newer,
+judge a header it cannot otherwise read. `rdfrecord` names the version found on
+stderr (exit 1, as before), and the independent verifier answers
+`version-mismatch <segment> <version>`. **The fault corpus is 32 cases, from
+29**: `future-version-header` moved from `bad-header` to `version-mismatch`, and
+three were added — a first segment at the previous version, a newer version in a
+middle segment, and a damaged version field under an unchanged CRC, which is
+still `bad-header` — with both verifiers agreeing over all of them.
+
+What a consumer changes: **an exhaustive `switch` on `Open_Error` must handle
+`.Version_Mismatch`**, which sits after `.Bad_Header`, not at the end of the
+enum. Neither engine nor odin-rdf-app switches on `Open_Error` — the engines
+name only `Open_Error.None`, in two shacl tests — so the walk is expected to be
+a pin bump and nothing else. As of this note it has not been done: both engines
+still pin `v0.10.1`.
+
 **Amended 2026-09-06 — `RECORD-I-0008`, attestation: what the chain proves,
 and what it does not. In discovery; nothing implemented, no code touched.**
 An adversarial review on 2026-09-02 asked whether "tamper-evident, and
@@ -715,7 +762,7 @@ stronger than most claims of the kind** — term definitions live *inside* it
 (§5.2), the header's redundant fields are checked against the walk's own
 counters, the position rule refuses to launder mid-file damage as a torn
 tail, and a second implementation agrees verdict for verdict over a 29-case
-corpus. **What does not hold is anything the chain is not keyed to**, and
+corpus *(32 cases since `v0.11.0`, 2026-12-06)*. **What does not hold is anything the chain is not keyed to**, and
 three findings were reproduced against running code: a sealed segment's
 seal record is entirely unvouched (rewrite `finalHash`, repair the frame
 CRC, both verifiers say clean — and §5.4 designates that same field as the
@@ -1103,6 +1150,103 @@ a tag.)*
 
 Out of scope: SHACL Advanced Features (rules, functions), inference/entailment, servers.
 
+### odin-rdf-kv — `KV-*` — all seven build steps complete, released v0.2.0
+
+*(Section added 2026-12-06. The repository has been cloned by `init.sh` since
+2026-09-30, and until this date this file said only that.)*
+
+An embedded key/value store in the style of LMDB, written from its core ideas in
+pure Odin and linking no LMDB: a copy-on-write B+tree in one memory-mapped file,
+zero-copy reads (`get` and cursors return slices into the map and allocate
+nothing), snapshot isolation with one writer and many readers in one process,
+and crash safety by write ordering with no write-ahead log — two alternating
+checksummed meta pages, the newer valid one winning at open. What sets it apart
+is that **the store limits its own memory**, for a host process that holds other
+data too and that no process-wide limit can single out: a dirty-page pool (hard;
+a large transaction spills to the file rather than growing), a mapped-page budget
+(soft, accounted in chunks, evicted at the end of every transaction and inline
+by a read past it — no sweeper thread), and `env_sweep(env, 0)`, the sleep path
+that releases every mapped page while the store stays open. One package, `kv`.
+
+**It stands apart from the stack above.** It imports nothing from the family and
+declares no collection, and nothing in the family imports it; it is not
+odin-rdf-record's storage, which is that repository's own log (checked
+2026-12-06: no Makefile, workflow, `ols.json` or Odin source outside the
+repository names it). Its own `CLAUDE.md` holds the internals — the source map,
+the eviction lock rules, the free-list reuse rule — and its vision the design and
+the measurements.
+
+**The gate is `scripts/test.sh` — there is no Makefile**, and `odin` is called
+directly, as in odin-rdf-parser. It runs the suite four ways (debug, `-o:speed`,
+`-sanitize:address`, and debug with `KV_IO_HOOK` and `KV_NO_SYNC`, which
+registers the crash sweeps), then `odin check`s the package, the suites, the
+real-kill helper and the fixture generator for darwin and linux on arm64 and
+amd64. `--steady` adds the steady-state tests, minutes per configuration on
+macOS. `scripts/test-linux.sh` runs the suite in a Linux container (Docker;
+OrbStack on macOS, started and stopped around it), CI's configuration included.
+**CI is Linux only** (`ubuntu-latest`; the owner, 2026-09-25, a macOS runner
+billing at ten times a Linux one): every target type-checked, then the suite once,
+`-o:speed` with the I/O hook and no syncs, on the latest Odin release as every
+library here does. macOS is covered by the gate before every push. The fuzz mode,
+the real-kill test, the memory criterion and the benchmarks are on demand behind
+their own `-define`s, listed in the repository's `CLAUDE.md`.
+
+Releases, annotated tags whose messages are the release notes:
+
+- **`v0.1.0` (2026-09-25)** — the first tag, all seven build steps of the vision
+  (`KV-I-0001` to `KV-I-0005`): the format, reads and writes, cursors, delete with
+  merge and root collapse, page reuse through a free list gated by the oldest
+  reader, the memory budget, and crash sweeps over kill and power-loss images,
+  with a model fuzzer and poisoning after a failed sync.
+- **`v0.1.1` (2026-11-17)** — a patch: free-list runs wait only for the S − 1
+  horizon and for readers of their own snapshot, so a read transaction held across
+  many commits grows the file linearly where it grew it exponentially. No API or
+  format change.
+- **`v0.1.2` (2026-11-17)** — a patch: Linux 7.0 and later map the whole
+  page-cache folio a faulting page is in, and a buffered write is cached in folios
+  as large as the write, so reads made pages present across chunks the resident
+  estimate never counted; every write is now cut at multiples of 64 KiB. No API,
+  format or eviction-policy change.
+- **`v0.2.0` (2026-12-06, `ac75e5b`, `8a37568`)** — the first API change: a file of
+  another format version is refused, not passed over. Below.
+
+**The format version and its rule (`v0.2.0`).** The file format is **version 1,
+`kv.VERSION`, in every release so far**, and nothing migrates a file between
+versions. `VERSION`'s doc comment (`kv/types.odin`) is the contract: it is raised
+**exactly when the file's bytes change meaning, or a reader stops accepting bytes
+it accepted** — the meta pages, the page and node layouts and the tree they make,
+the overflow and free-list runs, which files open at all, and any meaning given
+to bytes no release has given one — and **never otherwise**: not which pages a
+commit allocates or reuses, the order and size of writes and syncs, anything held
+only in memory, the API or performance, and never in a patch release. **What never
+moves**, so that any release can find a file's version and tell it from damage:
+`MAGIC`, the meta pages' place (pages 0 and 1), the offsets of `magic` and
+`version` within the meta, and the checksum, the u64 at offset 72 (xxHash64 of
+the 72 bytes before it). An application keeping a file across releases compares
+`kv.VERSION`, not the tag, and holds it at build time beside the pin:
+`#assert(kv.VERSION == 1)`. odin-rdf-record stated the same rule for its log the
+same day (`v0.11.0`, above); the two formats and their versions are independent.
+
+**`kv.Error.Version_Mismatch`**: `env_open` returns it when either meta page
+carries `MAGIC`, a valid checksum and a version other than `kv.VERSION`, whatever
+the other meta page holds, and changes nothing in the file. Damage is unchanged —
+a meta page whose checksum fails is passed over, and a file with no valid meta
+page is `.Corrupted` — so an application can tell a file to migrate from one to
+restore. Before `v0.2.0` such a page was passed over *as damage*: a file with one
+meta page of a newer version opened at the older commit, and the next commit
+overwrote the newer page. That is why **no release may leave a file with meta
+pages of two versions**, and why a release that raises `VERSION` refuses older
+files rather than writing to them. `.Version_Mismatch` comes after every existing
+value, so only a `switch` on `kv.Error` naming every value has to change.
+
+**The fixture.** `tests/fixtures/v0.1.2.db` is a file written by `v0.1.2` — a
+two-level tree, overflow values and a free list — beside `content/` (what it
+holds, a package the test shares) and `gen/` (the generator, run against a tagged
+release's `kv` through `-collection:kv=`, and type-checked against the tree by
+the gate). Every build opens it, checks it entry by entry and structurally, writes
+to it and reopens it (`tests/fixture_test.odin`). **A fixture is never
+regenerated: it is what its release wrote.**
+
 ## Family-wide conventions
 
 - **Libraries, not applications.** Primitives over frameworks: each layer supplies building
@@ -1195,7 +1339,7 @@ odin-rdf-record (Makefile-driven; no width matrix — its widths are fixed by de
 make test    # the suite, the fault corpus, then the scale measurement optimized
 make check   # vet every package with -vet -strict-style, then `make api`
 make api     # diff the exported surface against doc/api-surface.txt
-make tool    # build the rdfrecord CLI (verify, dump, head) into build/rdfrecord
+make tool    # build the rdfrecord CLI (verify, dump, head, stats) into build/rdfrecord
 make install # build it -o:speed and install it as ~/.local/bin/rdfrecord
 make clean   # remove build/
 ```
@@ -1214,3 +1358,13 @@ measurement again with `-define:RECORD_SCALE=true -o:speed`. The proof, scale an
 suites are `record/*_test.odin` now rather than packages under `tests/`; see **Where a
 test goes** in this repository's section above for the layout and the three rules that
 come with it.)*
+
+odin-rdf-kv (no Makefile — the scripts and `odin` directly, from the repo root; no
+sibling checkout, no python):
+
+```
+scripts/test.sh                   # the gate: debug, -o:speed, ASan, the hooked build; odin check on four targets
+scripts/test.sh --steady          # the same, plus the steady-state tests (minutes per configuration on macOS)
+scripts/test-linux.sh [arm64|amd64]   # the suite in a Linux container (Docker; OrbStack on macOS)
+odin test tests -vet -strict-style -o:speed -define:KV_IO_HOOK=true -define:KV_NO_SYNC=true   # what CI runs
+```
