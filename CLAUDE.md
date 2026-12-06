@@ -1269,6 +1269,16 @@ regenerated: it is what its release wrote.**
 - **Zero-copy discipline.** Honor the borrowing/lifetime model of `RDF-A-0001`; interned
   terms and mapped pages over defensive copies.
 - **Contract-level doc comments** on every public API — the standard set by odin-rdf-parser.
+- **A library that persists data publishes its format version** (the owner, 2026-12-06).
+  It exports the version as a constant whose doc comment states the rule: raised
+  **exactly when bytes on disk change meaning, or a reader stops accepting bytes it
+  accepted, and never otherwise**. The frame that locates the version is the same in
+  every version, and a file or segment of another version gets an error of its own,
+  distinct from damage, so an application can tell a file to migrate from one to
+  restore. The application compares the constant, not the tag, and asserts it at build
+  time beside the pin. Both storage libraries hold to it: odin-rdf-record's
+  `LOG_FORMAT_VERSION` and `Open_Error.Version_Mismatch` (`v0.11.0`) and odin-rdf-kv's
+  `kv.VERSION` and `kv.Error.Version_Mismatch` (`v0.2.0`) — see their sections.
 - **A release is not done until its consumers' Current State is re-read.** Version numbers
   and "remaining backlog" lists go stale silently, in `.metis/vision.md` and in this file,
   and they are what the next session trusts. When a repo here tags a release, walk the
