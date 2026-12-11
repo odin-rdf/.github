@@ -756,6 +756,19 @@ a pin bump and nothing else. *(Amended 2026-12-06: walked the same day — odin-
 each: no source change, sparql's survey unmoved at 546 of 556 and every bench count
 held, shacl's 182 tests green and 7503 as pinned. No new engine tag.)*
 
+**Amended 2026-12-11 — `v0.12.0` (`9aac8c8`, `ea77322`): `mem_fs_clone`.** One
+exported name, 76 in all: `mem_fs_clone(fs: ^Mem_FS) -> Mem_FS`, an independent
+copy of a memory seam, every file at the same slot with the same name and bytes
+and a removed file's blank slot kept blank, so a store over the copy reads the
+same epochs, term ids and facts as one over the original. It is for seeding once
+and opening many: a consumer's test suite that validated the same seed for every
+test, or reimplemented `File_Ops` to copy one, asked for it with evidence
+(odin-rdf-app's placeholder). The allocator rule `Mem_FS` already followed is
+stated on it now: everything from the context allocator in force at each call.
+Not a format change (`LOG_FORMAT_VERSION` stays `2`) and no change for the
+engines: neither uses a memory seam that needs copying, so **no walk is due**;
+a consumer pins `v0.12.0` only to use the verb.
+
 **Amended 2026-09-06 — `RECORD-I-0008`, attestation: what the chain proves,
 and what it does not. In discovery; nothing implemented, no code touched.**
 An adversarial review on 2026-09-02 asked whether "tamper-evident, and
