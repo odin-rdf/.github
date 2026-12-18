@@ -1364,15 +1364,33 @@ regenerated: it is what its release wrote.**
 
 ## Commands
 
-odin-rdf-parser (no Makefile — invoke `odin` directly from the repo root):
+odin-rdf-parser (no Makefile — invoke `odin` directly from the repo root; every
+command but the last is a step of its CI, in CI's order, and together they are the gate):
 
 ```
-odin test rdf -all-packages   # unit tests for the model and all four formats
-odin test tests/w3c/harness   # the 10 vendored W3C suites (1045 tests)
-odin test tests/guards        # allocation guards for the zero-copy paths
-odin test tests/readme        # the README's compile-verified examples
-odin run bench -o:speed       # throughput benchmarks
+odin check rdf/turtle -no-entry-point -vet -strict-style    # vet Turtle, the model and every internal
+odin check rdf/trig -no-entry-point -vet -strict-style      # vet TriG
+odin check rdf/triples -no-entry-point -vet -strict-style   # vet N-Triples
+odin check rdf/quads -no-entry-point -vet -strict-style     # vet N-Quads
+odin test rdf/turtle -all-packages -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true    # unit tests: Turtle, the model, every internal
+odin test rdf/trig -all-packages -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true      # unit tests: TriG
+odin test rdf/triples -all-packages -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true   # unit tests: N-Triples
+odin test rdf/quads -all-packages -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true     # unit tests: N-Quads
+odin test tests/w3c/harness -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true   # the 10 vendored W3C suites (1045 tests)
+odin test tests/guards -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true        # allocation guards for the zero-copy paths
+odin test tests/readme -define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true        # the README's compile-verified examples
+odin run bench -o:speed       # throughput benchmarks, not part of CI
 ```
+
+*(Amended 2026-12-18: the unit-test line was `odin test rdf -all-packages`, described as
+"unit tests for the model and all four formats". **It ran 15 of the parser's 117 unit
+tests.** `-all-packages`, and `odin check`'s import walk, reach only what the named
+package imports, and the root `rdf` package imports none of the format packages; naming
+the four formats reaches all 117, each pulling in `rdf` and between them every internal
+package. CI has run them that way since `RDF-T-0026` (2026-08-25, `68ae10e`), and this
+block now gives CI's steps, the four `odin check` vets and
+`-define:ODIN_TEST_FAIL_ON_BAD_MEMORY=true` included, as `CONTRIBUTING.md` does. Without
+that define a leak or a bad free is a warning and the run passes; CI fails it.)*
 
 odin-rdf-store, odin-rdf-sparql, odin-rdf-shacl (Makefile-driven; `make help` lists targets;
 **odin-rdf-shacl since 2026-08-20**: `make test` is one run with no width matrix, `make check`

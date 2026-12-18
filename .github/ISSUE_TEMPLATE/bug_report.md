@@ -7,8 +7,9 @@ labels: bug
 ## What happened
 
 <!-- Include the input that triggers it — an RDF document, a query, a
-     shapes graph — reduced as far as you can get it. A failing input is
-     worth more than a description of it. -->
+     shapes graph, or for odin-rdf-kv the sequence of calls — reduced as
+     far as you can get it. A failing input is worth more than a
+     description of it. -->
 
 ## What you expected
 
@@ -16,8 +17,8 @@ labels: bug
 
 ## Environment
 
-- Repository and commit:
+- Repository and commit (or tag):
+- The siblings it was built against, if any (the tags or commits of
+  odin-rdf-parser and odin-rdf-record):
 - Odin version (`odin version`):
 - OS and architecture:
-- `Term_ID` width, if it applies (64-bit default, or 32-bit via
-  `-define:RDF_STORE_TERM_ID_BITS=32`):

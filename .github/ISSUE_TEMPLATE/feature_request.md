@@ -11,11 +11,13 @@ labels: enhancement
 
 ## Which layer it belongs to
 
-<!-- The family is strictly layered: parser (formats and data model) →
-     store (storage and the match interface) → sparql / shacl. A capability
-     usually belongs to the lowest layer that can provide it. If you are
-     asking a downstream project for something the store should expose,
-     say so — that is a store issue with a consumer's evidence attached. -->
+<!-- The RDF libraries are strictly layered: parser (formats and data
+     model) → record (the store and its read API) → sparql / shacl. A
+     capability usually belongs to the lowest layer that can provide it. If
+     you are asking an engine for something the record should expose, say
+     so — that is a record issue with a consumer's evidence attached.
+     odin-rdf-kv, the key/value store, stands apart from that stack: it
+     imports nothing from the family and nothing in the family imports it. -->
 
 ## Scope check
 
