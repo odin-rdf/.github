@@ -135,6 +135,10 @@ against the parser's `main` locally, so it has the fix and no pin to state.
 workflow pins `odin-rdf-parser@v0.1.2` for exactly the reason above — the family's
 last repository to get CI, on ubuntu and macos, two runners and not three because it
 is POSIX only by design. Every repository here now states a parser pin.)*
+*(Amended 2026-12-18: **one runner now, `ubuntu-latest`** (`aa56127`). The owner
+dropped macOS CI runners from the whole family, because a macOS runner bills at about
+ten times a Linux one. darwin is still supported, and the maintainers' local
+`make test` covers it.)*
 odin-rdf-shacl loads shapes through the parser too and pins `v0.1.1`; odin-rdf-store is
 not touched.
 
@@ -891,8 +895,15 @@ Windows now, an honest failure rather than a half-built one. **odin-rdf-parser
 keeps Windows**: platform support belongs to the layer that touches the platform,
 and the parser touches none. A consumer wanting durable storage on Windows is the
 review trigger; `File_Ops` is already the seam.)*
+*(Amended 2026-12-18: **"both run ubuntu and macos" is no longer true.** Both engines
+now run `ubuntu-latest` alone (odin-rdf-shacl `e516cd1`, odin-rdf-sparql `891c909`), as
+odin-rdf-record does (`aa56127`). odin-rdf-parser runs `ubuntu-latest` and
+`windows-latest` (`c3e8c86`). Platform support did not change: darwin is still
+supported from odin-rdf-record upward and Windows still is not. The only change is
+where darwin gets tested: the maintainers' local `make test`, not a runner. See **CI
+runs on Linux** under Family-wide conventions.)*
 
-### odin-rdf-sparql — `SPARQL-*` — complete, on odin-rdf-record (v0.11.0), released v0.3.0
+### odin-rdf-sparql — `SPARQL-*` — complete, on odin-rdf-record (v0.11.0), released v0.4.1
 
 **Amended 2026-08-25 (`SPARQL-I-0003`): this engine was ported off odin-rdf-store onto
 odin-rdf-record, the second and last of the family's two ports.** The old section stands
@@ -909,7 +920,8 @@ platform-free memory seam (`Mem_FS` + `mem_file_ops`) *(amended 2026-09-01,
 `RECORD-A-0011`: **two runners**, ubuntu and macos — the `windows-latest` leg
 was dropped when the record became POSIX-only in fact as well as in policy;
 the memory seam is why the leg had been green over a store that cannot keep a
-byte there)*. Pins: odin-rdf-parser `v0.1.2`
+byte there)* *(amended 2026-12-18, `891c909`: **one runner**, `ubuntu-latest`. The
+family runs no macOS CI, and the maintainers' local `make test` covers darwin)*. Pins: odin-rdf-parser `v0.1.2`
 *(`v0.1.0` until later the same day, when `RDF-T-0026` landed — the first parser bump this
 engine has ever needed, and it filed the bug)*, odin-rdf-record `v0.4.0` *(→ `v0.5.0` on 2026-08-27, `SPARQL-T-0045`; → `v0.6.0` the same day, `SPARQL-T-0046`; → `v0.7.0` on 2026-09-01, `SPARQL-T-0047`, the exported-surface release — 122 names stopped being exported and this engine named none of them; → `v0.8.0` on 2026-09-04, `SPARQL-T-0048`, the B+tree permutations, a read change with no source change; → `v0.9.0` the same day, `SPARQL-T-0049`, `snapshot_history`, which SPARQL has no syntax to ask for; → **`v0.9.1`** on 2026-09-05, `SPARQL-T-0051`, a test-only release of the record; → **`v0.10.0`** on 2026-09-07, `SPARQL-T-0052`, the record's CLI release — `rdfrecord`, a `stats` subcommand, the environment note stating the real format version, and a library byte-identical to `v0.9.1`. **Every one of those walks was a pin bump and nothing else** — no source change here, the W3C survey byte-identical and every `bench/` read and solution count unmoved, each time)* *(Amended 2026-12-02, commit `3edd91d`: → **`v0.10.1`**, a test-only release of the record whose library is byte-identical to `v0.10.0` — and **a bump this repository needed, not floor hygiene**. Under Odin `dev-2026-12` `core:encoding/hex.decode` answers an `Error` where it answered a `bool`, and `record/encode_test.odin`, part of package `record` whenever this repository vets or tests it, does not compile at `v0.10.0`, so `make check` and `make test` here failed in code this engine never calls. The pin moved and nothing else: no source change, both green under `dev-2026-12`, the survey unmoved at 546 of 556 evaluable entries. No new sparql tag.)* *(Amended 2026-12-06, commit `ddf0451`: → **`v0.11.0`**, `LOG_FORMAT_VERSION` and `Open_Error.Version_Mismatch` — an API change, not a format change; this engine switches on no `Open_Error`, so the pin moved and nothing else, the survey unmoved at 546 of 556. No new sparql tag.)* — `v0.4.0` was cut *for this port*, `RECORD-I-0004` building
 triple terms because the owner declined to let the port narrow a headline capability.
@@ -1028,6 +1040,20 @@ survey is byte-identical to `v0.2.0`'s — 546 of 556 evaluable entries across 3
 directories, `sparql11-subquery`'s ten RDF/XML data documents the permanent ceiling —
 and every `bench/` read and solution count is unmoved.)*
 
+*(Amended 2026-12-18: **`v0.4.1` is the release.** Two tags have been cut since the
+note above. **`v0.4.0` (2026-09-08)** made three changes, and its tag message states
+each one. First, a per-query `Budget` that the executor checks, with `query_init`
+gaining a trailing `budget` whose zero value keeps the old behaviour (`SPARQL-T-0053`).
+Second, DESCRIBE reads the graphs the query may read, not only the default graph
+(`SPARQL-T-0054`). Third, a query that is exhausted stays exhausted (`SPARQL-T-0055`).
+The last two change behaviour. **`v0.4.1` (2026-12-18, `29d622a`)** is a fix. A
+property path under `GRAPH ?g` now binds its graph however its body is planned. Before
+the fix, placing it beside an OPTIONAL, MINUS, BIND, subquery or EXISTS either hit an
+assertion or matched across every graph. A subquery under `GRAPH ?g` now reports `?g`.
+The W3C results are unchanged. The only other commits between the two tags are the
+record pin bumps noted above (`v0.10.1`, `v0.11.0`). No repository in the family pins
+this one.)*
+
 ---
 
 *The section below is the store era, left standing as the record:*
@@ -1070,6 +1096,8 @@ platform-free memory seam, so all three CI runners run the same `make test`.
 directory, so the family had been claiming a Windows build passes over a store
 that cannot keep a byte there; the record is POSIX-only in fact since `v0.7.0`
 put three POSIX-using suites inside the package.)*
+*(Amended 2026-12-18, `e516cd1`: **one runner**, `ubuntu-latest`. The family runs no
+macOS CI, and the maintainers' local `make test` covers darwin.)*
 *(Amended 2026-08-27, `SHACL-T-0040`: **`v0.5.0`** — `Filter.scope`, seven sites state `.All`, nothing else moves.)* *(And **`v0.6.0`** the same day, `SHACL-T-0041`: record's `GPOS` order — every graph-bound session read is a prefix, no source change.)* *(Then **`v0.7.0`** on 2026-09-01, `SHACL-T-0042` — the record's exported surface fell from 195 names to 73 and this engine named none of the 122 that went private, which is the strongest test the "consume the interface" convention has had; **`v0.8.0`** on 2026-09-04, `SHACL-T-0043` — B+tree permutations, so a validated edit through the `Validator` hook costs the application 0.24 ms of commit where it cost 37; **`v0.9.0`** the same day, `SHACL-T-0044` — `snapshot_history`, a temporal question a validator does not ask; **`v0.9.1`** on 2026-09-05, `SHACL-T-0045` — a test-only release; and **`v0.10.0`** on 2026-09-07, `SHACL-T-0047` — the record's CLI release, its library byte-identical, walked together with the overdue parser bump. **The pin is `v0.10.0` and every one of those was a bump and nothing else**: no source change, `make test` green and 7503 on the reference configuration as pinned, each time.)* *(Amended 2026-12-02, commit `855773a`: **the pin is `v0.10.1`**, a test-only release of the record whose library is byte-identical to `v0.10.0` — and a bump this repository needed, not floor hygiene. Under Odin `dev-2026-12` `core:encoding/hex.decode` answers an `Error` where it answered a `bool`, and `record/encode_test.odin` — part of package `record` in this repository's compilation, `_test.odin` being a naming convention and not a build tag — does not compile at `v0.10.0`, so `make check` and `make test` failed at the first package, `shacl`, in code this engine never calls. Nothing else moved: no source change, 182 tests green and 7503 as pinned. No new shacl tag; `v0.3.0` is still the release.)* *(Amended 2026-12-06, commit `c24d2c3`: **the pin is `v0.11.0`**, `LOG_FORMAT_VERSION` and `Open_Error.Version_Mismatch` — an API change, not a format change; this engine names only `Open_Error.None`, so nothing else moved: 182 tests green and 7503 as pinned. No new shacl tag.)* *(Amended 2026-08-25, `SHACL-T-0038`: the record floor is **`v0.4.0`**. This
 engine needs neither of RDF 1.2's term kinds and adopted the release for the two
 things their arrival changed — `record.Term_Kind` gained `.Triple`, which
@@ -1294,6 +1322,16 @@ regenerated: it is what its release wrote.**
   time beside the pin. Both storage libraries hold to it: odin-rdf-record's
   `LOG_FORMAT_VERSION` and `Open_Error.Version_Mismatch` (`v0.11.0`) and odin-rdf-kv's
   `kv.VERSION` and `kv.Error.Version_Mismatch` (`v0.2.0`) — see their sections.
+- **CI runs on Linux; darwin is tested locally** (the owner, 2026-12-18). A macOS
+  runner bills at about ten times a Linux one, so no repository here runs one.
+  odin-rdf-kv dropped it first (2026-09-25); the rest followed on 2026-12-18:
+  - odin-rdf-parser runs `ubuntu-latest` and `windows-latest` (`c3e8c86`), keeping its
+    Windows leg because it still supports Windows (`RECORD-A-0011`);
+  - odin-rdf-record, odin-rdf-shacl and odin-rdf-sparql run `ubuntu-latest` alone
+    (`aa56127`, `e516cd1`, `891c909`).
+
+  **darwin is still a supported platform.** The maintainers' local `make test` covers
+  it (the parser's `odin test` commands, odin-rdf-kv's `scripts/test.sh`).
 - **A release is not done until its consumers' Current State is re-read.** Version numbers
   and "remaining backlog" lists go stale silently, in `.metis/vision.md` and in this file,
   and they are what the next session trusts. When a repo here tags a release, walk the
